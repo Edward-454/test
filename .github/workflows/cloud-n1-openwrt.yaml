@@ -1,0 +1,266 @@
+name: Cloud N1 OpenWrt
+
+on:
+ 
+  workflow_dispatch:
+  
+env:
+  REPO_URL: https://github.com/coolsnowwolf/lede
+  REPO_BRANCH: master
+  SCRIPT_SH: script.sh
+  CONFIG_SH: config.sh
+  UPLOAD_FIRMWARE: true
+  TZ: Asia/Shanghai
+  KERNEL_VERSION: latest
+  KERNEL_REPO_URL: tiantuuy/test
+  KERNEL_TAG: stable
+  GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+jobs:
+  build_openwrt:
+    name: Build OpenWrt and release
+    runs-on: ubuntu-22.04
+
+    steps:
+
+    - name: Resolve latest kernel version
+      id: resolve_kernel
+      run: |
+        kernel_api="https://github.com/${KERNEL_REPO_URL}/releases/expanded_assets/kernel_${KERNEL_TAG}"
+
+        if [[ "$KERNEL_VERSION" == "latest" ]]; then
+          latest_version="$(curl -fsSL "$kernel_api" | grep -oP "(?<=[/>])[0-9]+\.[0-9]+\.[0-9]+(?=\.tar\.gz)" | sort -urV | head -n 1)"
+        elif [[ "$KERNEL_VERSION" =~ \.y$ ]]; then
+          kernel_series="$(echo "$KERNEL_VERSION" | awk -F '.' '{print $1"."$2}')"
+          kernel_regex="${kernel_series//./\\.}"
+          latest_version="$(curl -fsSL "$kernel_api" | grep -oP "(?<=[/>])${kernel_regex}\.[0-9]+(?=\.tar\.gz)" | sort -urV | head -n 1)"
+        else
+          echo "Using fixed kernel version: $KERNEL_VERSION"
+          echo "RESOLVED_KERNEL_VERSION=$KERNEL_VERSION" >> $GITHUB_ENV
+          echo "kernel_version=$KERNEL_VERSION" >> "$GITHUB_OUTPUT"
+          exit 0
+        fi
+
+        if [[ -z "$latest_version" ]]; then
+          echo "Unable to resolve latest kernel version from $kernel_api"
+          exit 1
+        fi
+
+        echo "Resolved latest kernel version: $latest_version"
+        echo "KERNEL_VERSION=$latest_version" >> $GITHUB_ENV
+        echo "RESOLVED_KERNEL_VERSION=$latest_version" >> $GITHUB_ENV
+        echo "kernel_version=$latest_version" >> "$GITHUB_OUTPUT"
+
+    - name: Free Disk Space (Ubuntu)
+      uses: jlumbroso/free-disk-space@v1.3.1
+      continue-on-error: true
+      with:
+        # this might remove tools that are actually needed,
+        # if set to "true" but frees about 6 GB
+        tool-cache: true
+
+        # all of these default to true, but feel free to set to
+        # "false" if necessary for your workflow
+        android: true
+        dotnet: true
+        haskell: true
+        large-packages: true
+        swap-storage: true
+
+    - name: Checkout
+      uses: actions/checkout@v6
+      with:
+        ref: ${{ github.sha }}
+
+    - name: Disk space
+      run: |
+           echo "Free space:"
+           df -h
+
+    - name: Initialization environment
+      env:
+        DEBIAN_FRONTEND: noninteractive
+      run: |
+        . /etc/os-release
+        sources="$RUNNER_TEMP/ubuntu.list"
+        cat > "$sources" <<EOF
+        deb https://archive.ubuntu.com/ubuntu $VERSION_CODENAME main restricted universe multiverse
+        deb https://archive.ubuntu.com/ubuntu $VERSION_CODENAME-updates main restricted universe multiverse
+        deb https://security.ubuntu.com/ubuntu $VERSION_CODENAME-security main restricted universe multiverse
+        EOF
+        apt_options=(-o "Dir::Etc::sourcelist=$sources" -o Dir::Etc::sourceparts=-
+                     -o Acquire::Retries=3 -o Acquire::https::Timeout=20)
+        sudo apt-get "${apt_options[@]}" -o APT::Update::Error-Mode=any -qq update
+        sudo -E apt-get "${apt_options[@]}" -qy install ack antlr3 asciidoc autoconf automake autopoint binutils bison build-essential bzip2 ccache cmake cpio curl device-tree-compiler fastjar flex gawk gettext gcc-multilib g++-multilib git gperf haveged help2man intltool libc6-dev-i386 libelf-dev libfuse-dev libglib2.0-dev libgmp3-dev libltdl-dev libmpc-dev libmpfr-dev libncurses5-dev libncursesw5-dev libpython3-dev libreadline-dev libssl-dev libtool lrzsz mkisofs msmtp ninja-build p7zip p7zip-full patch pkgconf python2.7 python3 python3-pyelftools python3-setuptools qemu-utils rsync scons squashfs-tools subversion swig texinfo uglifyjs upx-ucl unzip vim wget xmlto xxd zlib1g-dev
+        sudo timedatectl set-timezone "$TZ"
+
+    - name: Clone source code
+      run: |
+        git clone --depth 1 $REPO_URL -b $REPO_BRANCH openwrt
+        cd openwrt
+        useVersionInfo=$(git show -s --date=short --format="date: %cd<br/>commit: %s<br/>commit hash: %H")
+        echo "useVersionInfo=$useVersionInfo" >> $GITHUB_ENV
+        echo "DATE=$(date "+%Y-%m-%d %H:%M:%S")" >> $GITHUB_ENV
+        echo "tag_name=$(date +%Y%m%d)-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" >> $GITHUB_ENV
+
+    - name: Update feeds
+      run: |
+        if [[ -e files ]]; then
+          mv files openwrt/files
+        fi
+        chmod +x $SCRIPT_SH
+        ./$SCRIPT_SH
+        cd openwrt
+        if ! grep -qE '^src-git[[:space:]]+helloworld([[:space:]]|$)' feeds.conf.default; then
+          echo "src-git helloworld https://github.com/fw876/helloworld.git" >> "feeds.conf.default"
+        fi
+        for attempt in 1 2 3; do
+          ./scripts/feeds update -a && break
+          [[ "$attempt" -eq 3 ]] && exit 1
+          sleep 10
+        done
+        luci_config="feeds/luci/modules/luci-base/root/etc/config/luci"
+        if [[ -f "$luci_config" ]]; then
+          sed -i 's/bootstrap/opentomcat/g' "$luci_config"
+        else
+          echo "LuCI config is unavailable; skipping default theme adjustment"
+        fi
+        xfsprogs_makefile="feeds/packages/utils/xfsprogs/Makefile"
+        if [[ -f "$xfsprogs_makefile" ]]; then
+          sed -i 's/TARGET_CFLAGS += -DHAVE_MAP_SYNC/TARGET_CFLAGS += -DHAVE_MAP_SYNC -D_LARGEFILE64_SOURCE/' "$xfsprogs_makefile"
+        else
+          echo "xfsprogs feed is unavailable; skipping legacy compiler flag adjustment"
+        fi
+
+    - name: Install feeds
+      run: |
+        cd openwrt
+        ./scripts/feeds install -a
+
+    - name: Load custom configuration
+      run: |
+        chmod +x $CONFIG_SH
+        ./$CONFIG_SH
+
+    - name: Download package
+      run: |
+        cd openwrt
+        make defconfig
+        if ! grep -Fxq 'CONFIG_TARGET_armsr_armv8_DEVICE_generic=y' .config; then
+          echo "::error::Expected armsr/armv8 generic target after defconfig"
+          exit 1
+        fi
+        for package in luci-app-adguardhome luci-app-amlogic luci-theme-opentomcat; do
+          if ! grep -Fxq "CONFIG_PACKAGE_${package}=y" .config; then
+            echo "::error::Required package missing after defconfig: $package"
+            exit 1
+          fi
+        done
+        # GitHub serves the same release snapshot as git.kernel.org for 1.8.10.
+        erofs_recipe=tools/erofs-utils/Makefile
+        if grep -Fxq 'PKG_VERSION:=1.8.10' "$erofs_recipe"; then
+          archive=erofs-utils-1.8.10.tar.gz
+          expected=$(sed -n 's/^PKG_HASH:=//p' "$erofs_recipe")
+          mkdir -p dl
+          if curl -fsSL --retry 3 --retry-all-errors --max-time 60 \
+              https://codeload.github.com/erofs/erofs-utils/tar.gz/refs/tags/v1.8.10 \
+              -o "dl/$archive.tmp" && \
+              echo "$expected  dl/$archive.tmp" | sha256sum --check --status; then
+            mv "dl/$archive.tmp" "dl/$archive"
+          else
+            rm -f "dl/$archive.tmp"
+            echo "::warning::GitHub snapshot unavailable or hash mismatch; using LEDE mirrors"
+          fi
+        fi
+        make tools/erofs-utils/download V=s
+        make download -j8
+        find dl -size -1024c -exec rm -f {} \;
+
+    - name: Compile the firmware
+      run: |
+        cd openwrt
+        echo -e "$(nproc) thread compile"
+        make -j$(nproc) || make -j1 V=s
+        echo "======================="
+        echo "Space usage:"
+        echo "======================="
+        df -h
+        echo "======================="
+        du -h --max-depth=1 ./ --exclude=build_dir --exclude=bin
+        du -h --max-depth=1 ./build_dir
+        du -h --max-depth=1 ./bin
+        rm -rf ./build_dir
+
+    - name: Package Armvirt as OpenWrt
+      uses: ophub/flippy-openwrt-actions@main
+      env:
+        OPENWRT_ARMVIRT: openwrt/bin/targets/armsr/armv8/*-generic-rootfs.tar.gz
+        PACKAGE_SOC: s905d
+        KERNEL_REPO_URL: ${{ env.KERNEL_REPO_URL }}
+        KERNEL_VERSION_NAME: ${{ steps.resolve_kernel.outputs.kernel_version }}
+        KERNEL_AUTO_LATEST: false
+        WHOAMI: huangqian8
+
+    - name: Organize files
+      id: organize
+      if: success() && env.UPLOAD_FIRMWARE == 'true'
+      run: |
+        : "${PACKAGED_OUTPUTPATH:?Missing packaged firmware directory}"
+        shopt -s nullglob
+        images=("$PACKAGED_OUTPUTPATH"/*s905d*.img "$PACKAGED_OUTPUTPATH"/*s905d*.img.gz)
+        found=false
+        for image in "${images[@]}"; do
+          if [[ -f "$image" && -s "$image" ]]; then
+            found=true
+            break
+          fi
+        done
+        if [[ "$found" != true ]]; then
+          echo "::error::No non-empty s905d firmware image in $PACKAGED_OUTPUTPATH"
+          exit 1
+        fi
+        shopt -u nullglob
+        cd openwrt/bin/targets/armsr/armv8
+        rm -rf packages openwrt-armvirt-64-default.manifest openwrt-armvirt-64-Image sha256sums version.buildinfo feeds.buildinfo openwrt-armvirt-64-generic-kernel.bin openwrt-armvirt-64-generic.manifest
+        release_dir="$RUNNER_TEMP/release-assets"
+        mkdir -p "$release_dir"
+        cp -- *.* "$release_dir/"
+        for image in "${images[@]}"; do
+          if [[ -f "$image" && -s "$image" ]]; then
+            cp -- "$image" "$release_dir/"
+          fi
+        done
+        echo "RELEASE_DIR=$release_dir" >> "$GITHUB_ENV"
+        echo "FIRMWARE=$PWD" >> $GITHUB_ENV
+        echo "status=success" >> $GITHUB_OUTPUT
+
+    - name: Upload firmware directory
+      uses: actions/upload-artifact@v4
+      if: success() && steps.organize.outputs.status == 'success'
+      with:
+        name: OpenWrt_firmware
+        path: |
+            ${{ env.FIRMWARE }}
+            ${{ env.PACKAGED_OUTPUTPATH }}
+
+    - name: Create release
+      id: release
+      if: success() && steps.organize.outputs.status == 'success'
+      uses: ncipollo/release-action@v1
+      with:
+        name: ${{ env.DATE }} ❤️ | N1-OpenWrt 自动编译打包
+        artifactErrorsFailBuild: true
+        tag: ${{ env.tag_name }}
+        commit: ${{ github.sha }}
+        token: ${{ github.token }}
+        body: |
+          编译使用版本:
+          ${{ env.useVersionInfo }}
+
+          刷机固件简介：
+            打包日期：${{ env.PACKAGED_OUTPUTDATE }}
+            内核版本：${{ env.KERNEL_VERSION }}
+            默认IP：192.168.1.1 默认用户名密码： root/password
+        artifacts: "${{ env.RELEASE_DIR }}/*"
+
+    
