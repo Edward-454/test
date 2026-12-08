@@ -13,17 +13,16 @@ clone_retry() {
   echo "Failed to clone $repo after 3 attempts" >&2
   return 1
 }
-
+sed -i 's/192.168.1.1/192.168.110.249/g' package/base-files/files/bin/config_generate
+sed -i 's@.*CYXluq4wUazHjmCDBCqXF*@#&@g' package/lean/default-settings/files/zzz-default-settings
 # Add luci-app-adguardhome
-clone_retry https://github.com/rufengsuixing/luci-app-adguardhome.git package-temp/luci-app-adguardhome
-mv -f package-temp/luci-app-adguardhome package/lean/
-rm -rf package-temp
+
 
 # Add luci-theme-opentomcat
-clone_retry https://github.com/Leo-Jo-My/luci-theme-opentomcat.git theme-temp/luci-theme-opentomcat
-rm -rf theme-temp/luci-theme-opentomcat/LICENSE
-rm -rf theme-temp/luci-theme-opentomcat/README.md
-mv -f theme-temp/luci-theme-opentomcat package/lean/
+clone_retry https://github.com/jerrykuku/luci-theme-argon.git theme-temp/luci-theme-argon
+rm -rf theme-temp/luci-theme-argon/LICENSE
+rm -rf theme-temp/luci-theme-argon/README.md
+mv -f theme-temp/luci-theme-argon package/lean/
 rm -rf theme-temp
 
 # Add luci-app-amlogic
