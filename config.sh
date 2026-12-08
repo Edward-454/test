@@ -180,22 +180,16 @@ CONFIG_PACKAGE_losetup=y
 CONFIG_PACKAGE_lsattr=y
 CONFIG_PACKAGE_lsblk=y
 CONFIG_PACKAGE_luci-app-amlogic=y
-# CONFIG_PACKAGE_luci-app-arpbind is not set
-# CONFIG_PACKAGE_luci-app-ddns is not set
-# CONFIG_PACKAGE_luci-app-rclone_INCLUDE_rclone-ng is not set
-# CONFIG_PACKAGE_luci-app-rclone_INCLUDE_rclone-webui is not set
-# CONFIG_PACKAGE_luci-app-turboacc is not set
-# CONFIG_PACKAGE_luci-app-turboacc_INCLUDE_BBR_CCA is not set
-# CONFIG_PACKAGE_luci-app-turboacc_INCLUDE_OFFLOADING is not set
-# CONFIG_PACKAGE_luci-app-turboacc_INCLUDE_PDNSD is not set
-# CONFIG_PACKAGE_luci-app-unblockmusic_INCLUDE_UnblockNeteaseMusic_Go is not set
-# CONFIG_PACKAGE_luci-app-upnp is not set
-# CONFIG_PACKAGE_luci-app-vsftpd is not set
-
+CONFIG_PACKAGE_luci-app-filetransfer=n          ## 文件传输工具
+CONFIG_PACKAGE_luci-app-ssr-plus=n				## SSR-Plus
+CONFIG_PACKAGE_luci-app-turboacc=n				## TurboACC网络加速
+CONFIG_PACKAGE_luci-app-vlmcsd=n				## KVM激活
+CONFIG_PACKAGE_luci-app-wol=n					## 网络唤醒
+CONFIG_PACKAGE_luci-theme-argon=y
 CONFIG_PACKAGE_luci-proto-ipv6=y
-CONFIG_PACKAGE_luci-theme-opentomcat=y
-# CONFIG_PACKAGE_miniupnpd is not set
 
+# CONFIG_PACKAGE_miniupnpd is not set
+CONFIG_PACKAGE_openssh-sftp-server=y
 CONFIG_PACKAGE_odhcp6c=y
 CONFIG_PACKAGE_odhcp6c_ext_cer_id=0
 CONFIG_PACKAGE_odhcpd-ipv6only=y
