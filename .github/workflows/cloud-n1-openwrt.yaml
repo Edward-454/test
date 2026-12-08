@@ -289,14 +289,7 @@ jobs:
           echo "FIRMWARE=$PWD" >> $GITHUB_ENV
           echo "status=success" >> $GITHUB_OUTPUT
 
-      - name: Upload firmware directory
-        uses: actions/upload-artifact@v4
-        if: success() && steps.organize.outputs.status == 'success'
-        with:
-          name: OpenWrt_firmware
-          path: |
-            ${{ env.FIRMWARE }}
-            ${{ env.PACKAGED_OUTPUTPATH }}
+      
 
       - name: Create release
         id: release
