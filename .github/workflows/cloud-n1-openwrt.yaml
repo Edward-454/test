@@ -19,7 +19,7 @@ env:
 jobs:
   build_openwrt:
     name: Build OpenWrt and release
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-24.04
 
     steps:
 
@@ -217,7 +217,10 @@ jobs:
           du -h --max-depth=1 ./build_dir
           du -h --max-depth=1 ./bin
           rm -rf ./build_dir
-
+      - name: Set version
+        run: |
+          echo "OPENWRT_VER=R$(date +%Y.%m.%d)" >> $GITHUB_ENV
+          echo "DISTRIB_REVISION=R$(date +%Y.%m.%d)" >> $GITHUB_ENV
       - name: Package Armvirt as OpenWrt
         uses: ophub/flippy-openwrt-actions@main
         env:
