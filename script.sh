@@ -19,10 +19,10 @@ sed -i 's@.*CYXluq4wUazHjmCDBCqXF*@#&@g' package/lean/default-settings/files/zzz
 file="package/lean/default-settings/files/zzz-default-settings"      ## 文件的路径
 hostname_line="uci set system.@system[0].hostname='N1'"              ## 插入的内容（默认OpenWrtx86=替换为主机名）
 if grep -q "uci set system.@system\[0\].hostname=" "$file"; then
-    print_green "注意：已存在主机名，替换为新名称"
+    echo "注意：已存在主机名，替换为新名称"
     sed -i "s|uci set system.@system\[0\].hostname=.*|$hostname_line|" "$file"
 else
-    print_green "注意：不存在主机名，插入新名称"
+    echo "注意：不存在主机名，插入新名称"
     sed -i "/uci commit system/i\\$hostname_line" "$file"
 fi
 # 修改wifi名称
