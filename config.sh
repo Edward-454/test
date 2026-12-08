@@ -188,6 +188,8 @@ CONFIG_PACKAGE_luci-app-ssr-plus=n				## SSR-Plus
 CONFIG_PACKAGE_luci-app-turboacc=n				## TurboACC网络加速
 CONFIG_PACKAGE_luci-app-vlmcsd=n				## KVM激活
 CONFIG_PACKAGE_luci-app-wol=n					## 网络唤醒
+CONFIG_PACKAGE_luci-app-nlbwmon=n #宽带流量监控
+CONFIG_PACKAGE_luci-app-wrtbwmon=n #实时流量监测
 CONFIG_PACKAGE_luci-theme-argon=y
 CONFIG_PACKAGE_luci-proto-ipv6=y
 
