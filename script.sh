@@ -17,7 +17,7 @@ sed -i 's/192.168.1.1/192.168.110.249/g' package/base-files/files/bin/config_gen
 sed -i 's@.*CYXluq4wUazHjmCDBCqXF*@#&@g' package/lean/default-settings/files/zzz-default-settings
 # Add luci-app-adguardhome
 file="package/lean/default-settings/files/zzz-default-settings"      ## 文件的路径
-hostname_line="uci set system.@system[0].hostname='N1'"              ## 插入的内容（默认OpenWrtx86=替换为主机名）
+hostname_line="uci set system.@system[0].hostname='Rdemik60'"              ## 插入的内容（默认OpenWrtx86=替换为主机名）
 if grep -q "uci set system.@system\[0\].hostname=" "$file"; then
     echo "注意：已存在主机名，替换为新名称"
     sed -i "s|uci set system.@system\[0\].hostname=.*|$hostname_line|" "$file"
@@ -44,7 +44,7 @@ rm -rf package-temp
 ZZZ="package/lean/default-settings/files/zzz-default-settings"
 cat >> $ZZZ <<-EOF
 # 设置网络-旁路由模式
-uci set network.lan.gateway='10.0.0.254'                     # 旁路由设置 IPv4 网关
+uci set network.lan.gateway='192.168.110.1'                     # 旁路由设置 IPv4 网关
 uci set network.lan.dns='223.5.5.5 119.29.29.29'            # 旁路由设置 DNS(多个DNS要用空格分开)
 uci set dhcp.lan.ignore='1'                                  # 旁路由关闭DHCP功能
 uci delete network.lan.type                                  # 旁路由桥接模式-禁用
