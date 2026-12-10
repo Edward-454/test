@@ -71,8 +71,5 @@ uci commit network
 uci commit firewall
 
 EOF
-mkdir -p files/etc/uci-defaults
-cat > files/etc/uci-defaults/30-theme <<EOF
-uci set luci.main.mediaurlbase='/luci-static/argon'
-uci commit luci
-EOF
+
+sed -i 's/Design/luci-theme-argon/g' feeds/luci/collections/luci/Makefile
