@@ -154,6 +154,21 @@ jobs:
           echo "useVersionInfo=$useVersionInfo" >> $GITHUB_ENV
           echo "DATE=$(date "+%Y-%m-%d %H:%M:%S")" >> $GITHUB_ENV
           echo "tag_name=$(date +%Y%m%d)-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" >> $GITHUB_ENV
+      - name: Install feeds
+        working-directory: ./openwrt
+        run: |
+          for attempt in 1 2 3; do
+            ./scripts/feeds update -a && break
+            [[ "$attempt" -eq 3 ]] && exit 1
+            sleep 10
+          done
+          for attempt in 1 2 3; do
+            ./scripts/feeds install -a -a && break
+            [[ "$attempt" -eq 3 ]] && exit 1
+            sleep 10
+          done
+          
+          sed -i 's/PKG_VERSION:=$(PKG_VERSION)+perl$(PERL_VERSION2)/PKG_VERSION:=$(PKG_VERSION)/' feeds/packages/lang/perl/perlmod.mk
 
       - name: Update feeds
         run: |
@@ -173,7 +188,7 @@ jobs:
           done
           luci_config="feeds/luci/modules/luci-base/root/etc/config/luci"
           if [[ -f "$luci_config" ]]; then
-            sed -i 's/bootstrap/opentomcat/g' "$luci_config"
+            sed -i 's/bootstrap/argon/g' "$luci_config"
           else
             echo "LuCI config is unavailable; skipping default theme adjustment"
           fi
@@ -184,11 +199,6 @@ jobs:
             echo "xfsprogs feed is unavailable; skipping legacy compiler flag adjustment"
           fi
 
-      - name: Install feeds
-        run: |
-          cd openwrt
-          ./scripts/feeds install -a
-          sed -i 's/PKG_VERSION:=$(PKG_VERSION)+perl$(PERL_VERSION2)/PKG_VERSION:=$(PKG_VERSION)/' feeds/packages/lang/perl/perlmod.mk
       - name: Load custom configuration
         run: |
           chmod +x $CONFIG_SH
