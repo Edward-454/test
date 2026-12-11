@@ -191,6 +191,8 @@ CONFIG_PACKAGE_losetup=y
 CONFIG_PACKAGE_lsattr=y
 CONFIG_PACKAGE_lsblk=y
 CONFIG_PACKAGE_luci-app-amlogic=y
+CONFIG_PACKAGE_sing-box=y
+CONFIG_PACKAGE_luci-app-openlist2=y
 CONFIG_PACKAGE_curl=y
 CONFIG_PACKAGE_nano=y
 CONFIG_PACKAGE_luci-app-filetransfer=n          ## 文件传输工具
@@ -259,10 +261,10 @@ CONFIG_PACKAGE_luci-proto-ipv6=y
 
 # CONFIG_PACKAGE_miniupnpd is not set
 CONFIG_PACKAGE_openssh-sftp-server=y
-CONFIG_PACKAGE_odhcp6c=y
-CONFIG_PACKAGE_odhcp6c_ext_cer_id=0
-CONFIG_PACKAGE_odhcpd-ipv6only=y
-CONFIG_PACKAGE_odhcpd_ipv6only_ext_cer_id=0
+#CONFIG_PACKAGE_odhcp6c=y
+#CONFIG_PACKAGE_odhcp6c_ext_cer_id=0
+#CONFIG_PACKAGE_odhcpd-ipv6only=y
+#CONFIG_PACKAGE_odhcpd_ipv6only_ext_cer_id=0
 CONFIG_PACKAGE_parted=y
 # CONFIG_PACKAGE_pdnsd-alt is not set
 CONFIG_PACKAGE_perl=y
