@@ -13,8 +13,9 @@ clone_retry() {
   echo "Failed to clone $repo after 3 attempts" >&2
   return 1
 }
+rm -rf feeds/packages/net/{xray-core,v2ray-geodata,sing-box,chinadns-ng,dns2socks,hysteria,ipt2socks,microsocks,naiveproxy,shadowsocks-rust,shadowsocksr-libev,simple-obfs,tcping,v2ray-plugin,xray-plugin,geoview,shadow-tls,smartdns}
 sed -i 's/192.168.1.1/192.168.110.249/g' package/base-files/files/bin/config_generate
-sed -i 's@.*CYXluq4wUazHjmCDBCqXF*@#&@g' package/lean/default-settings/files/zzz-default-settings
+
 # Add luci-app-adguardhome
 file="package/lean/default-settings/files/zzz-default-settings"      ## 文件的路径
 hostname_line="uci set system.@system[0].hostname='Rdemik60'"              ## 插入的内容（默认OpenWrtx86=替换为主机名）
@@ -41,6 +42,11 @@ clone_retry https://github.com/ophub/luci-app-amlogic.git package-temp/luci-app-
 mv -f package-temp/luci-app-amlogic/luci-app-amlogic package/lean/
 rm -rf package-temp
 
+
+# Add luci-app-amlogic
+clone_retry https://github.com/Openwrt-Passwall/openwrt-passwall-packages.git package-temp/pwpage
+mv -f package-temp/luci-app-amlogic/luci-app-amlogic package/lean/
+rm -rf package-temp
 ZZZ="package/lean/default-settings/files/zzz-default-settings"
 cat >> $ZZZ <<-EOF
 # 设置网络-旁路由模式
