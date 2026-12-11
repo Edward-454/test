@@ -43,10 +43,16 @@ mv -f package-temp/luci-app-amlogic/luci-app-amlogic package/lean/
 rm -rf package-temp
 
 
-# Add luci-app-amlogic
+# Add pwpage
 clone_retry https://github.com/Openwrt-Passwall/openwrt-passwall-packages.git package-temp/pwpage
-mv -f package-temp/luci-app-amlogic/luci-app-amlogic package/lean/
+mv -f package-temp/pwpage package/lean/
 rm -rf package-temp
+
+# Add luci-app-openlist2
+clone_retry https://github.com/sbwml/luci-app-openlist2.git package-temp/luci-app-openlist2
+mv -f package-temp/luci-app-openlist2 package/lean/
+rm -rf package-temp
+
 ZZZ="package/lean/default-settings/files/zzz-default-settings"
 cat >> $ZZZ <<-EOF
 # 设置网络-旁路由模式
@@ -87,3 +93,11 @@ do
         sed -i 's/luci-theme-design/luci-theme-argon/g' "$f"
     fi
 done
+
+echo "==> 清理悬空软链（feeds 目录已删除、又没有补回来的那些包）"
+if [ -d package/feeds ]; then
+  find package/feeds -xtype l -delete
+fi
+echo "悬空软链数量: $(find package/feeds -xtype l 2>/dev/null | wc -l)"
+
+echo "✅ packages.sh 完成"
