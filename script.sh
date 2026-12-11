@@ -72,3 +72,12 @@ uci commit firewall
 
 EOF
 
+for f in \
+    feeds/luci/collections/luci/Makefile \
+    feeds/luci/collections/luci-ssl-nginx/Makefile \
+    feeds/luci/collections/luci-ssl-openssl/Makefile
+do
+    if [ -f "$f" ]; then
+        sed -i 's/luci-theme-design/luci-theme-argon/g' "$f"
+    fi
+done
