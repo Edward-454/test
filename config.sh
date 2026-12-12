@@ -240,6 +240,9 @@ CONFIG_PACKAGE_luci-app-jd-dailybonus=n #京东签到服务
 CONFIG_PACKAGE_luci-app-uugamebooster=n #UU游戏加速器
 CONFIG_PACKAGE_luci-app-ttyd=n #ttyd
 CONFIG_PACKAGE_luci-app-wireguard=n #wireguard端
+CONFIG_PACKAGE_luci-theme-design=n
+CONFIG_PACKAGE_luci-app-design-config=n
+CONFIG_PACKAGE_luci-theme-netgear=n
 #
 # VPN相关插件(禁用):
 #
