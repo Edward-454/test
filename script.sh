@@ -27,7 +27,7 @@ else
     sed -i "/uci commit system/i\\$hostname_line" "$file"
 fi
 # 修改wifi名称
-sed -i 's/OpenWrt/N1/g' package/kernel/mac80211/files/lib/wifi/mac80211.sh
+sed -i 's/Phicomm_n1/tedt/g' package/kernel/mac80211/files/lib/wifi/mac80211.sh
 
 
 # Add luci-theme-opentomcat
@@ -84,15 +84,7 @@ uci commit firewall
 
 EOF
 
-for f in \
-    feeds/luci/collections/luci/Makefile \
-    feeds/luci/collections/luci-ssl-nginx/Makefile \
-    feeds/luci/collections/luci-ssl-openssl/Makefile
-do
-    if [ -f "$f" ]; then
-        sed -i 's/luci-theme-design/luci-theme-argon/g' "$f"
-    fi
-done
+
 
 echo "==> 清理悬空软链（feeds 目录已删除、又没有补回来的那些包）"
 if [ -d package/feeds ]; then
