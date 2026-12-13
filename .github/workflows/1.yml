@@ -1,0 +1,273 @@
+name: Cloud N1 OpenWrt
+
+on:
+
+  workflow_dispatch:
+
+env:
+  REPO_URL: https://github.com/coolsnowwolf/lede
+  REPO_BRANCH: master
+  SCRIPT_SH: script.sh
+  CONFIG_SH: config1.sh
+  UPLOAD_FIRMWARE: true
+  TZ: Asia/Shanghai
+  KERNEL_VERSION: latest
+  KERNEL_REPO_URL: tiantuuy/test
+  KERNEL_TAG: stable
+  GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+jobs:
+  build_openwrt:
+    name: Build OpenWrt and release
+    runs-on: ubuntu-24.04
+
+    steps:
+
+      - name: Resolve latest kernel version
+        id: resolve_kernel
+        env:
+          KERNEL_REPO_URL: ${{ env.KERNEL_REPO_URL }}
+          KERNEL_TAG: ${{ env.KERNEL_TAG }}
+          KERNEL_VERSION: ${{ env.KERNEL_VERSION }}
+        run: |
+          set -euo pipefail
+
+          kernel_api="https://github.com/${KERNEL_REPO_URL}/releases/expanded_assets/kernel_${KERNEL_TAG}"
+          echo "Fetching assets from: $kernel_api"
+
+          # 抓取资源页面 HTML 片段
+          html="$(curl -fsSL --retry 3 --retry-delay 2 "$kernel_api")"
+          if [[ -z "$html" ]]; then
+            echo "ERROR: empty response from $kernel_api"
+            exit 1
+          fi
+
+          # 步骤1：提取所有以 .tar.gz 结尾的完整文件名（含 -flippy-95+ 等后缀）
+          #   (?<=[/>])         文件名前是 / 或 >（锚定 asset 链接）
+          #   \d+\.\d+\.\d+     X.Y.Z
+          #   [^"<>\s]*         吃掉 -flippy-95+ 等任意非引号/尖括号/空白字符
+          #   \.tar\.gz$        必须以 .tar.gz 结尾
+          tar_names="$(printf '%s\n' "$html" \
+            | grep -oP '(?<=[/>])\d+\.\d+\.\d+[^"<>\s]*\.tar\.gz' \
+            | sort -u || true)"
+
+          if [[ -z "$tar_names" ]]; then
+            echo "ERROR: no .tar.gz assets found. First 30 lines of HTML:"
+            printf '%s\n' "$html" | head -n 30
+            exit 1
+          fi
+
+          echo "Found tar.gz assets:"
+          printf '%s\n' "$tar_names" | sed 's/^/  /'
+
+          # 步骤2：按 KERNEL_VERSION 语义挑选版本号（X.Y.Z 部分）
+          case "$KERNEL_VERSION" in
+            latest)
+              # 全局最大版本
+              selected="$(printf '%s\n' "$tar_names" \
+                | grep -oP '^\d+\.\d+\.\d+' \
+                | sort -urV | head -n 1)"
+              ;;
+            *.y)
+              # 例如 6.18.y → 只取 6.18 系列
+              series="$(printf '%s' "$KERNEL_VERSION" | awk -F '.' '{print $1"."$2}')"
+              series_regex="$(printf '%s' "$series" | sed 's/\./\\./g')"
+              selected="$(printf '%s\n' "$tar_names" \
+                | grep -oP "^${series_regex}\.\d+" \
+                | sort -urV | head -n 1)"
+              ;;
+            *)
+              # 固定版本，直接使用
+              selected="$KERNEL_VERSION"
+              ;;
+          esac
+
+          if [[ -z "$selected" ]]; then
+            echo "ERROR: unable to resolve a kernel version for KERNEL_VERSION='$KERNEL_VERSION'"
+            exit 1
+          fi
+
+          # 步骤3：定位到对应的完整文件名（用于后续下载，可选）
+          matched_file="$(printf '%s\n' "$tar_names" | grep -m1 "^${selected}[-.]" || true)"
+          echo "Resolved kernel version: $selected"
+          echo "Matched asset file:      ${matched_file:-<none>}"
+
+          # 步骤4：输出到 ENV 与 GITHUB_OUTPUT
+          {
+            echo "RESOLVED_KERNEL_VERSION=$selected"
+            echo "KERNEL_VERSION=$selected"
+          } >> "$GITHUB_ENV"
+
+          {
+            echo "kernel_version=$selected"
+            echo "kernel_file=${matched_file}"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Free Disk Space (Ubuntu)
+        uses: jlumbroso/free-disk-space@v1.3.1
+        continue-on-error: true
+        with:
+          # this might remove tools that are actually needed,
+          # if set to "true" but frees about 6 GB
+          tool-cache: true
+
+          # all of these default to true, but feel free to set to
+          # "false" if necessary for your workflow
+          android: true
+          dotnet: true
+          haskell: true
+          large-packages: true
+          swap-storage: true
+
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ github.sha }}
+
+      - name: Disk space
+        run: |
+          echo "Free space:"
+          df -h
+
+      - name: Initialization environment
+        env:
+          DEBIAN_FRONTEND: noninteractive
+        run: |
+          . /etc/os-release
+          sources="$RUNNER_TEMP/ubuntu.list"
+          cat > "$sources" <<EOF
+          deb https://archive.ubuntu.com/ubuntu $VERSION_CODENAME main restricted universe multiverse
+          deb https://archive.ubuntu.com/ubuntu $VERSION_CODENAME-updates main restricted universe multiverse
+          deb https://security.ubuntu.com/ubuntu $VERSION_CODENAME-security main restricted universe multiverse
+          EOF
+          apt_options=(-o "Dir::Etc::sourcelist=$sources" -o Dir::Etc::sourceparts=-
+                       -o Acquire::Retries=3 -o Acquire::https::Timeout=20)
+          sudo apt-get "${apt_options[@]}" -o APT::Update::Error-Mode=any -qq update
+          sudo -E apt-get "${apt_options[@]}" -qy install ack antlr3 asciidoc autoconf automake autopoint binutils bison build-essential bzip2 ccache cmake cpio curl device-tree-compiler fastjar flex gawk gettext gcc-multilib g++-multilib git gperf haveged help2man intltool libc6-dev-i386 libelf-dev libfuse-dev libglib2.0-dev libgmp3-dev libltdl-dev libmpc-dev libmpfr-dev libncurses5-dev libncursesw5-dev libpython3-dev libreadline-dev libssl-dev libtool lrzsz mkisofs msmtp ninja-build p7zip p7zip-full patch pkgconf python3 python3-pyelftools python3-setuptools qemu-utils rsync scons squashfs-tools subversion swig texinfo uglifyjs upx-ucl unzip vim wget xmlto xxd zlib1g-dev
+          sudo timedatectl set-timezone "$TZ"
+
+      - name: Clone source code
+        run: |
+          git clone --depth 1 $REPO_URL -b $REPO_BRANCH openwrt
+          cd openwrt
+          useVersionInfo=$(git show -s --date=short --format="date: %cd<br/>commit: %s<br/>commit hash: %H")
+          echo "useVersionInfo=$useVersionInfo" >> $GITHUB_ENV
+          echo "DATE=$(date "+%Y-%m-%d %H:%M:%S")" >> $GITHUB_ENV
+          echo "tag_name=$(date +%Y%m%d)-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" >> $GITHUB_ENV
+      - name: Install feeds
+        working-directory: ./openwrt
+        run: |
+          for attempt in 1 2 3; do
+            ./scripts/feeds update -a && break
+            [[ "$attempt" -eq 3 ]] && exit 1
+            sleep 10
+          done
+          for attempt in 1 2 3; do
+            ./scripts/feeds install -a -a && break
+            [[ "$attempt" -eq 3 ]] && exit 1
+            sleep 10
+          done
+          
+          sed -i 's/PKG_VERSION:=$(PKG_VERSION)+perl$(PERL_VERSION2)/PKG_VERSION:=$(PKG_VERSION)/' feeds/packages/lang/perl/perlmod.mk
+
+      - name: Update feeds
+        run: |
+          if [[ -e files ]]; then
+            mv files openwrt/files
+          fi
+          chmod +x $SCRIPT_SH
+          ./$SCRIPT_SH
+          cd openwrt
+          if ! grep -qE '^src-git[[:space:]]+helloworld([[:space:]]|$)' feeds.conf.default; then
+            echo "src-git helloworld https://github.com/fw876/helloworld.git" >> "feeds.conf.default"
+          fi
+          for attempt in 1 2 3; do
+            ./scripts/feeds update -a && break
+            [[ "$attempt" -eq 3 ]] && exit 1
+            sleep 10
+          done
+          luci_config="feeds/luci/modules/luci-base/root/etc/config/luci"
+          if [[ -f "$luci_config" ]]; then
+            sed -i 's/bootstrap/argon/g' "$luci_config"
+          else
+            echo "LuCI config is unavailable; skipping default theme adjustment"
+          fi
+          xfsprogs_makefile="feeds/packages/utils/xfsprogs/Makefile"
+          if [[ -f "$xfsprogs_makefile" ]]; then
+            sed -i 's/TARGET_CFLAGS += -DHAVE_MAP_SYNC/TARGET_CFLAGS += -DHAVE_MAP_SYNC -D_LARGEFILE64_SOURCE/' "$xfsprogs_makefile"
+          else
+            echo "xfsprogs feed is unavailable; skipping legacy compiler flag adjustment"
+          fi
+
+      - name: Load custom configuration
+        run: |
+          chmod +x $CONFIG_SH
+          ./$CONFIG_SH
+
+      - name: Download package
+        run: |
+          cd openwrt
+          make defconfig
+          
+          make tools/erofs-utils/download V=s
+          make download -j8
+          find dl -size -1024c -exec rm -f {} \;
+
+      - name: Compile the firmware
+        run: |
+          cd openwrt
+          echo -e "$(nproc) thread compile"
+          make -j$(nproc) || make -j1 V=s
+          echo "======================="
+          echo "Space usage:"
+          echo "======================="
+          df -h
+          echo "======================="
+          du -h --max-depth=1 ./ --exclude=build_dir --exclude=bin
+          du -h --max-depth=1 ./build_dir
+          du -h --max-depth=1 ./bin
+          ls
+          rm -rf ./build_dir
+      - name: Set version
+        run: |
+          echo "OPENWRT_VER=R$(date +%Y.%m.%d)" >> $GITHUB_ENV
+          echo "DISTRIB_REVISION=R$(date +%Y.%m.%d)" >> $GITHUB_ENV
+      - name: Package Armvirt as OpenWrt
+        uses: ophub/flippy-openwrt-actions@main
+        env:
+          OPENWRT_ARMVIRT: openwrt/bin/targets/*/*/openwrt-amlogic-mesongx-phicomm_n1-rootfs.tar.gz
+          KERNEL_REPO_URL: tiantuuy/test
+          SAVE_OPENWRT_ROOTFS: true
+          # 建议根据实际可用内核调整，这里保留用户原设定 6.18.y
+          KERNEL_VERSION_NAME: 6.18.y
+          PACKAGE_SOC: s905d
+          GZIP_IMGS: .gz
+          WHOAMI: test
+          KERNEL_AUTO_LATEST: true
+
+
+      - name: Prepare release metadata
+        id: release_meta
+        if: ${{ steps.package.outcome == 'success' && !cancelled() }}
+        run: |
+          if ls /opt/openwrt_packit/output/* >/dev/null 2>&1; then
+            echo "has_artifacts=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_artifacts=false" >> "$GITHUB_OUTPUT"
+          fi
+          echo "release_tag=OpenWrt_N1_$(TZ=Asia/Shanghai date +%Y%m%d-%H%M%S)" >> "$GITHUB_OUTPUT"
+       
+      - name: Upload OpenWrt Firmware to Release
+        uses: ncipollo/release-action@main
+        if: ${{ steps.package.outcome == 'success' && steps.release_meta.outputs.has_artifacts == 'true' && !cancelled() }}
+        with:
+          tag: ${{ steps.release_meta.outputs.release_tag }}
+          artifacts: /opt/openwrt_packit/output/*
+          allowUpdates: true
+          token: ${{ secrets.GITHUB_TOKEN }}
+          body: |
+            基于lean openwrt构建，首次使用建议全新刷写。
+            * 基本信息
+            IP: 192.168.5.2
+            账户: root
+            密码: password01!
