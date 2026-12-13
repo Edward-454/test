@@ -23,86 +23,7 @@ jobs:
 
     steps:
 
-      - name: Resolve latest kernel version
-        id: resolve_kernel
-        env:
-          KERNEL_REPO_URL: ${{ env.KERNEL_REPO_URL }}
-          KERNEL_TAG: ${{ env.KERNEL_TAG }}
-          KERNEL_VERSION: ${{ env.KERNEL_VERSION }}
-        run: |
-          set -euo pipefail
-
-          kernel_api="https://github.com/${KERNEL_REPO_URL}/releases/expanded_assets/kernel_${KERNEL_TAG}"
-          echo "Fetching assets from: $kernel_api"
-
-          # 抓取资源页面 HTML 片段
-          html="$(curl -fsSL --retry 3 --retry-delay 2 "$kernel_api")"
-          if [[ -z "$html" ]]; then
-            echo "ERROR: empty response from $kernel_api"
-            exit 1
-          fi
-
-          # 步骤1：提取所有以 .tar.gz 结尾的完整文件名（含 -flippy-95+ 等后缀）
-          #   (?<=[/>])         文件名前是 / 或 >（锚定 asset 链接）
-          #   \d+\.\d+\.\d+     X.Y.Z
-          #   [^"<>\s]*         吃掉 -flippy-95+ 等任意非引号/尖括号/空白字符
-          #   \.tar\.gz$        必须以 .tar.gz 结尾
-          tar_names="$(printf '%s\n' "$html" \
-            | grep -oP '(?<=[/>])\d+\.\d+\.\d+[^"<>\s]*\.tar\.gz' \
-            | sort -u || true)"
-
-          if [[ -z "$tar_names" ]]; then
-            echo "ERROR: no .tar.gz assets found. First 30 lines of HTML:"
-            printf '%s\n' "$html" | head -n 30
-            exit 1
-          fi
-
-          echo "Found tar.gz assets:"
-          printf '%s\n' "$tar_names" | sed 's/^/  /'
-
-          # 步骤2：按 KERNEL_VERSION 语义挑选版本号（X.Y.Z 部分）
-          case "$KERNEL_VERSION" in
-            latest)
-              # 全局最大版本
-              selected="$(printf '%s\n' "$tar_names" \
-                | grep -oP '^\d+\.\d+\.\d+' \
-                | sort -urV | head -n 1)"
-              ;;
-            *.y)
-              # 例如 6.18.y → 只取 6.18 系列
-              series="$(printf '%s' "$KERNEL_VERSION" | awk -F '.' '{print $1"."$2}')"
-              series_regex="$(printf '%s' "$series" | sed 's/\./\\./g')"
-              selected="$(printf '%s\n' "$tar_names" \
-                | grep -oP "^${series_regex}\.\d+" \
-                | sort -urV | head -n 1)"
-              ;;
-            *)
-              # 固定版本，直接使用
-              selected="$KERNEL_VERSION"
-              ;;
-          esac
-
-          if [[ -z "$selected" ]]; then
-            echo "ERROR: unable to resolve a kernel version for KERNEL_VERSION='$KERNEL_VERSION'"
-            exit 1
-          fi
-
-          # 步骤3：定位到对应的完整文件名（用于后续下载，可选）
-          matched_file="$(printf '%s\n' "$tar_names" | grep -m1 "^${selected}[-.]" || true)"
-          echo "Resolved kernel version: $selected"
-          echo "Matched asset file:      ${matched_file:-<none>}"
-
-          # 步骤4：输出到 ENV 与 GITHUB_OUTPUT
-          {
-            echo "RESOLVED_KERNEL_VERSION=$selected"
-            echo "KERNEL_VERSION=$selected"
-          } >> "$GITHUB_ENV"
-
-          {
-            echo "kernel_version=$selected"
-            echo "kernel_file=${matched_file}"
-          } >> "$GITHUB_OUTPUT"
-
+      
       - name: Free Disk Space (Ubuntu)
         uses: jlumbroso/free-disk-space@v1.3.1
         continue-on-error: true
@@ -120,7 +41,7 @@ jobs:
           swap-storage: true
 
       - name: Checkout
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
         with:
           ref: ${{ github.sha }}
 
@@ -226,7 +147,7 @@ jobs:
           du -h --max-depth=1 ./ --exclude=build_dir --exclude=bin
           du -h --max-depth=1 ./build_dir
           du -h --max-depth=1 ./bin
-          ls -d openwrt/bin/targets/*/*/
+          
           rm -rf ./build_dir
       - name: Set version
         run: |
