@@ -103,7 +103,6 @@ CONFIG_PACKAGE_luci-theme-netgear=n
 CONFIG_PACKAGE_sing-box=n
 CONFIG_PACKAGE_luci-app-openlist2=y
 CONFIG_PACKAGE_curl=y
-CONFIG_PACKAGE_nano=y
 CONFIG_PACKAGE_luci-app-filetransfer=n          ## 文件传输工具
 CONFIG_PACKAGE_luci-app-ssr-plus=n				## SSR-Plus
 CONFIG_PACKAGE_luci-app-turboacc=n				## TurboACC网络加速
@@ -190,17 +189,17 @@ CONFIG_PACKAGE_ddns-scripts-services=n
 CONFIG_PACKAGE_ddns-scripts_aliyun=n
 CONFIG_PACKAGE_ddns-scripts_dnspod=n
 
-# other packages
-CONFIG_PACKAGE_fstrim=y
+# other packages (已针对 N1 精简)
 CONFIG_PACKAGE_zoneinfo-asia=y
 CONFIG_PACKAGE_htop=y
-CONFIG_PACKAGE_iperf3=y
-CONFIG_PACKAGE_nano=y
-CONFIG_PACKAGE_snmpd=y
+CONFIG_PACKAGE_fstrim=n
+CONFIG_PACKAGE_iperf3=n
+CONFIG_PACKAGE_nano-full=y
+CONFIG_PACKAGE_snmpd=n
 CONFIG_PACKAGE_vim-fuller=n
-CONFIG_PACKAGE_zsh=y
+CONFIG_PACKAGE_zsh=n
 
-# Basic Dependence（不能删除）
+# Basic Dependence（精简无用架构与冷门文件系统）
 CONFIG_PACKAGE_perl=y
 CONFIG_PACKAGE_perl-http-date=y
 CONFIG_PACKAGE_perlbase-file=y
@@ -222,8 +221,8 @@ CONFIG_PACKAGE_f2fs-tools=y
 CONFIG_PACKAGE_f2fsck=y
 CONFIG_PACKAGE_lsattr=y
 CONFIG_PACKAGE_mkf2fs=y
-CONFIG_PACKAGE_xfs-fsck=y
-CONFIG_PACKAGE_xfs-mkfs=y
+CONFIG_PACKAGE_xfs-fsck=n
+CONFIG_PACKAGE_xfs-mkfs=n
 CONFIG_PACKAGE_bsdtar=y
 CONFIG_PACKAGE_pigz=y
 CONFIG_PACKAGE_bash=y
@@ -232,13 +231,14 @@ CONFIG_PACKAGE_getopt=y
 CONFIG_PACKAGE_losetup=y
 CONFIG_PACKAGE_tar=y
 CONFIG_PACKAGE_uuidgen=y
-CONFIG_PACKAGE_acpid=y
+CONFIG_PACKAGE_acpid=n
 CONFIG_PACKAGE_ntfs3-mount=y
 CONFIG_PACKAGE_coreutils=y
 CONFIG_PACKAGE_coreutils-base64=y
 CONFIG_PACKAGE_coreutils-nohup=y
 CONFIG_PACKAGE_jq=y
 CONFIG_PACKAGE_pv=y
+
 
 # add wifi
 CONFIG_PACKAGE_kmod-brcmfmac=y
