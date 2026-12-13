@@ -14,7 +14,7 @@ env:
   KERNEL_VERSION: latest
   KERNEL_REPO_URL: tiantuuy/test
   KERNEL_TAG: stable
-  GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+  GITHUB-TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
 jobs:
   build_openwrt:
@@ -246,28 +246,20 @@ jobs:
           KERNEL_AUTO_LATEST: true
 
 
-      - name: Prepare release metadata
-        id: release_meta
-        if: ${{ steps.package.outcome == 'success' && !cancelled() }}
-        run: |
-          if ls /opt/openwrt_packit/output/* >/dev/null 2>&1; then
-            echo "has_artifacts=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "has_artifacts=false" >> "$GITHUB_OUTPUT"
-          fi
-          echo "release_tag=OpenWrt_N1_$(TZ=Asia/Shanghai date +%Y%m%d-%H%M%S)" >> "$GITHUB_OUTPUT"
-       
-      - name: Upload OpenWrt Firmware to Release
-        uses: ncipollo/release-action@main
-        if: ${{ steps.package.outcome == 'success' && steps.release_meta.outputs.has_artifacts == 'true' && !cancelled() }}
+      - name: Upload firmware to release
+      # 使用推荐的 upload-to-releases，简化上传和版本管理
+        uses: ophub/upload-to-releases@main
         with:
-          tag: ${{ steps.release_meta.outputs.release_tag }}
-          artifacts: /opt/openwrt_packit/output/*
-          allowUpdates: true
-          token: ${{ secrets.GITHUB_TOKEN }}
+          tag: test_${{ env.FILE_DATE }}
+          artifacts: ${{ env.PACKAGED_OUTPUTPATH }}/*
+          allow_updates: true
+          replaces_artifacts: true
+          make_latest: true
+          gh_token: ${{ secrets.GITHUB_TOKEN }}
           body: |
-            基于lean openwrt构建，首次使用建议全新刷写。
+            首次使用建议全新刷写
             * 基本信息
-            IP: 192.168.5.2
+            openwrt-25.12分支
+            IP: 192.168.110.249
             账户: root
-            密码: password01!
+            密码: 112211asAa.
