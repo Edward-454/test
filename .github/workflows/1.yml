@@ -235,7 +235,7 @@ jobs:
       - name: Package Armvirt as OpenWrt
         uses: ophub/flippy-openwrt-actions@main
         env:
-          OPENWRT_ARMVIRT: openwrt/bin/targets/*/*/openwrt-amlogic-mesongx-phicomm_n1-rootfs.tar.gz
+          OPENWRT_ARMSR: openwrt/bin/targets/*/*/openwrt-amlogic-mesongx-phicomm_n1-rootfs.tar.gz
           KERNEL_REPO_URL: tiantuuy/test
           SAVE_OPENWRT_ROOTFS: true
           # 建议根据实际可用内核调整，这里保留用户原设定 6.18.y
