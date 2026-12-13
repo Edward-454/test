@@ -263,3 +263,13 @@ jobs:
             IP: 192.168.110.249
             账户: root
             密码: 112211asAa.
+      - name: Delete releases and workflows runs
+        uses: ophub/delete-releases-workflows@main
+        with:
+          delete_releases: true
+          releases_keep_latest: 2
+        
+          delete_tags: true
+          delete_workflows: true
+          workflows_keep_day: 0
+          gh_token: ${{ secrets.GITHUB_TOKEN }}
