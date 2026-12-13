@@ -1,4 +1,4 @@
-name: Cloud N1 OpenWrt
+name: test
 
 on:
 
@@ -250,7 +250,7 @@ jobs:
       # 使用推荐的 upload-to-releases，简化上传和版本管理
         uses: ophub/upload-to-releases@main
         with:
-          tag: test_${{ env.FILE_DATE }}
+          tag: test
           artifacts: ${{ env.PACKAGED_OUTPUTPATH }}/*
           allow_updates: true
           replaces_artifacts: true
