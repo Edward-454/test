@@ -6,17 +6,9 @@ cd openwrt
 rm -rf package/kernel/ksmbd
 cat >> .config <<EOF
 # 定义固件硬件平台
-CONFIG_TARGET_amlogic=y
-CONFIG_TARGET_amlogic_mesongx=y
-CONFIG_TARGET_amlogic_mesongx_DEVICE_phicomm_n1=y
-CONFIG_HAS_SUBTARGETS=y
-CONFIG_HAS_DEVICES=y
-CONFIG_TARGET_BOARD="amlogic"
-CONFIG_TARGET_SUBTARGET="mesongx"
-CONFIG_TARGET_PROFILE="DEVICE_phicomm_n1"
-CONFIG_TARGET_ARCH_PACKAGES="aarch64_cortex-a53"
-CONFIG_DEFAULT_TARGET_OPTIMIZATION="-Os -pipe -mcpu=cortex-a53"
-CONFIG_CPU_TYPE="cortex-a53"
+CONFIG_TARGET_armsr=y
+CONFIG_TARGET_armsr_armv8=y
+CONFIG_TARGET_armsr_armv8_DEVICE_generic=y
 
 # 减少编译输出物
 CONFIG_TARGET_ROOTFS_TARGZ=y
@@ -56,7 +48,7 @@ CONFIG_PACKAGE_ip6tables-mod-nat=n
 
 
 # MosDNS转发器
-CONFIG_PACKAGE_luci-app-mosdns=y
+CONFIG_PACKAGE_luci-app-mosdns=n
 
 # 网络加速
 CONFIG_PACKAGE_luci-app-turboacc=n
@@ -100,7 +92,7 @@ CONFIG_PACKAGE_luci-app-rclone_INCLUDE_rclone-ng=n
 
 # theme主题
 CONFIG_PACKAGE_luci-theme-argon=y
-CONFIG_PACKAGE_luci-app-argon-config=y
+CONFIG_PACKAGE_luci-app-argon-config=n
 
 # 精简主题
 CONFIG_PACKAGE_luci-theme-design=n
@@ -108,7 +100,7 @@ CONFIG_PACKAGE_luci-app-design-config=n
 
 CONFIG_PACKAGE_luci-theme-netgear=n
 
-CONFIG_PACKAGE_sing-box=y
+CONFIG_PACKAGE_sing-box=n
 CONFIG_PACKAGE_luci-app-openlist2=y
 CONFIG_PACKAGE_curl=y
 CONFIG_PACKAGE_nano=y
