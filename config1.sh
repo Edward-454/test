@@ -17,7 +17,6 @@ CONFIG_TARGET_PROFILE="DEVICE_phicomm_n1"
 CONFIG_TARGET_ARCH_PACKAGES="aarch64_cortex-a53"
 CONFIG_DEFAULT_TARGET_OPTIMIZATION="-Os -pipe -mcpu=cortex-a53"
 CONFIG_CPU_TYPE="cortex-a53"
-CONFIG_LINUX_5_15=y
 
 # 减少编译输出物
 CONFIG_TARGET_ROOTFS_TARGZ=y
@@ -55,8 +54,6 @@ CONFIG_PACKAGE_ip6tables-mod-nat=n
 
 # luci插件（必选）
 
-# PassWall代理工具
-CONFIG_PACKAGE_luci-app-passwall=y
 
 # MosDNS转发器
 CONFIG_PACKAGE_luci-app-mosdns=y
@@ -206,10 +203,9 @@ CONFIG_PACKAGE_fstrim=y
 CONFIG_PACKAGE_zoneinfo-asia=y
 CONFIG_PACKAGE_htop=y
 CONFIG_PACKAGE_iperf3=y
-CONFIG_PACKAGE_nano-plus=y
-CONFIG_PACKAGE_openssh-sftp-server=y
+CONFIG_PACKAGE_nano=y
 CONFIG_PACKAGE_snmpd=y
-CONFIG_PACKAGE_vim-fuller=y
+CONFIG_PACKAGE_vim-fuller=n
 CONFIG_PACKAGE_zsh=y
 
 # Basic Dependence（不能删除）
