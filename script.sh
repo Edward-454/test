@@ -52,6 +52,13 @@ rm -rf package-temp
 clone_retry https://github.com/sbwml/luci-app-openlist2.git package-temp/luci-app-openlist2
 mv -f package-temp/luci-app-openlist2 package/lean/
 rm -rf package-temp
+sed -i '$a src-git smpackage https://github.com/kenzok8/small-package' feeds.conf.default
+./scripts/feeds update -a
+ # golang 需要 1.27，替换官方 golang
+rm -rf feeds/packages/lang/golang
+git clone https://github.com/kenzok8/golang -b 1.27 feeds/packages/lang/golang
+./scripts/feeds install -a
+rm -rf feeds/smpackage/{base-files,dnsmasq,firewall*,fullconenat,libnftnl,nftables,ppp,opkg,ucl,upx,vsftpd*,miniupnpd-iptables,wireless-regdb}
 
 ZZZ="package/lean/default-settings/files/zzz-default-settings"
 cat >> $ZZZ <<-EOF
